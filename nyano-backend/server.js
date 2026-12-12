@@ -1,14 +1,23 @@
 import express from "express";
-import hostelRoutes from "./src/routes/hostelRoutes.js"
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import hostelRoutes from "./src/routes/hostelRoutes.js";
+import authRoutes from "./src/routes/authRoutes.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
 import { initDb } from "./src/config/initDb.js";
-import cookieParser from "cookie-parser";
-import authRoutes from "./src/routes/authRoutes.js"
+import { protect } from "./src/middleware/authMiddleware.js";
 
 const app = express();
-const PORT = 8000;
+const PORT = process.env.PORT || 8000;
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(cookieParser());
@@ -25,21 +34,29 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api/hostels", hostelRoutes);
+app.get("/api/about", (req, res) => {
+  res.json({
+    project: "nyano-hostel-booking",
+    version: "v1.0.0",
+  });
+});
+
+app.use("/api/hostels", protect, hostelRoutes);
 app.use("/api/auth", authRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
 
 async function start() {
-  try{
+  try {
     await initDb();
-    app.listen(PORT, ()=>{
-      console.log(`Server started at ${PORT}`)
+    app.listen(PORT, () => {
+      console.log(`Server started at ${PORT}`);
     });
-  }catch(error){
-    console.error("Could not start the server: ", error.message);
-    process.exit();
+  } catch (error) {
+    console.error("Could not start the server:", error.message);
+    process.exit(1);
   }
 }
-start()
+
+start();

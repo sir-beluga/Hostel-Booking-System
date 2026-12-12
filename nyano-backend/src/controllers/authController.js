@@ -1,12 +1,18 @@
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
 import { validateRegister, validateLogin } from "../utils/validator.js";
-import { signToken, COOKIE_NAME, cookieOptions } from "../utils/token.js";
+import {
+  signToken,
+  COOKIE_NAME,
+  cookieOptions,
+  clearCookieOptions,
+} from "../utils/token.js";
 import {
   createUser,
   findByEmail,
   findByUsername,
   findByIdentifier,
+  findById,
 } from "../models/userModel.js";
 
 export async function register(req, res) {
@@ -18,7 +24,7 @@ export async function register(req, res) {
   const email = req.body.email.trim().toLowerCase();
   const username = req.body.username.trim();
   const phone = req.body.phone.replace(/[\s-]/g, "");
-  const role = req.body.role ?? "user"; // admin can not be chosen here
+  const role = req.body.role ?? "user"; // admin cannot be chosen here
 
   if (await findByEmail(email)) {
     throw new AppError("Email already registered", 409);
@@ -26,6 +32,7 @@ export async function register(req, res) {
   if (await findByUsername(username)) {
     throw new AppError("Username already taken", 409);
   }
+
   const passwordHash = await bcrypt.hash(req.body.password, 10);
   const user = await createUser(name, email, username, phone, passwordHash, role);
   res.status(201).json({ message: "Registered successfully", user });
@@ -36,13 +43,16 @@ export async function login(req, res) {
   if (error) {
     throw new AppError(error, 400);
   }
+
   const user = await findByIdentifier(req.body.identifier.trim());
   const passwordMatches = user
     ? await bcrypt.compare(req.body.password, user.password_hash)
     : false;
+
   if (!user || !passwordMatches) {
     throw new AppError("Invalid username/email or password", 401);
   }
+
   const token = signToken(user.id);
   res.cookie(COOKIE_NAME, token, cookieOptions);
   res.json({
@@ -52,7 +62,22 @@ export async function login(req, res) {
       name: user.name,
       username: user.username,
       email: user.email,
+      phone: user.phone,
       role: user.role,
+      created_at: user.created_at,
     },
   });
+}
+
+export async function me(req, res) {
+  const user = await findById(req.userId);
+  if (!user) {
+    throw new AppError("User no longer exists", 401);
+  }
+  res.json({ user });
+}
+
+export function logout(req, res) {
+  res.clearCookie(COOKIE_NAME, clearCookieOptions);
+  res.json({ message: "Logged out successfully" });
 }
