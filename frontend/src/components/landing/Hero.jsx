@@ -80,9 +80,10 @@ export default function Hero() {
         >
           <div className="absolute -inset-3 -z-10 rounded-[2rem] bg-brand-100/70 blur-sm" />
           <img
+            key={heroImages[activeImage].src}
             src={heroImages[activeImage].src}
             alt={heroImages[activeImage].alt}
-            className="aspect-[4/3] w-full select-none rounded-3xl border border-white/80 object-cover shadow-2xl"
+            className="hero-image-transition aspect-[4/3] w-full select-none rounded-3xl border border-white/80 object-cover shadow-2xl"
             draggable="false"
           />
           <button
