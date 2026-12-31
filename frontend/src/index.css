@@ -11,3 +11,25 @@
 html {
   scroll-behavior: smooth;
 }
+
+@keyframes hero-image-fade {
+  from {
+    opacity: 0.5;
+    transform: scale(1.015);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hero-image-transition {
+  animation: hero-image-fade 450ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-image-transition {
+    animation: none;
+  }
+}

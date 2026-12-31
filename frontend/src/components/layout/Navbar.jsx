@@ -50,6 +50,9 @@ export default function Navbar() {
               <Button as={Link} to="/dashboard" variant="ghost">
                 Dashboard
               </Button>
+              <Button as={Link} to="/hostels" variant="ghost">
+                Hostels
+              </Button>
               <Button variant="outline" onClick={handleLogout}>
                 Log out
               </Button>
@@ -103,6 +106,9 @@ export default function Navbar() {
                     onClick={closeMenu}
                   >
                     Dashboard
+                  </Button>
+                  <Button as={Link} to="/hostels" variant="outline" onClick={closeMenu}>
+                    Hostels
                   </Button>
                   <Button onClick={handleLogout}>Log out</Button>
                 </>

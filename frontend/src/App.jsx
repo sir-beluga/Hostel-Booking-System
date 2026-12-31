@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound";
 import GuestRoute from "./routes/GuestRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import { api } from "./api/client";
+import Hostels from "./pages/Hostels";
 
 export default function App() {
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/hostels" element={<Hostels />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

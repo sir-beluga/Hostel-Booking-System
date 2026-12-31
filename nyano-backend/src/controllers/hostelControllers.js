@@ -1,68 +1,57 @@
-import { hostels, generateId } from "../data/hostelData.js";
+import * as Hostel from "../models/hostelModel.js";
+import { AppError } from "../utils/AppError.js";
 
-// GET /api/hostels            -> all hostels
-// GET /api/hostels?area=...   -> only hostels in that area
-export function getHostels(req,res){
-    const {area} = req.query;
-
-    if(area){
-        const filtered = hostels.filter(
-            (h) => h.area.toLowerCase() === area.toLowerCase()
-        );
-        return res.json(filtered);
-    }
-    res.json(hostels);
-};
-
-export function getHostelById(req,res){
-    const id = Number(req.params.id);
-    const hostel = hostels.find(
-        (h)=> h.id === id
-    );
-    if(!hostel){
-        return res.status(404).json({message:"Not found"});
-    };
-    res.json(hostel);
-};
-
-export function createHostel(req, res) {
-  const { name, area, price } = req.body;
-  if (!name || !area || typeof price !== "number") {
-    return res.status(400).json({ message: "Name, area and price are required" });
+function parseId(value) {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id < 1) {
+    throw new AppError("Invalid hostel id", 400);
   }
-  const newHostel = { id: generateId(), name, area, price };
-  hostels.push(newHostel);
-  res.status(201).json(newHostel);
+  return id;
 }
 
-export function updateHostel(req,res) {
-  const id = Number(req.params.id);
-  const { name, area, price } = req.body;
-
-  const hostel = hostels.find((h) => h.id === id);
-
-  if (!hostel) {
-    return res.status(404).json({ message: "Not found" });
+function validateHostel(body = {}) {
+  const { name, area, price } = body;
+  if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 120) {
+    return "Hostel name must be between 2 and 120 characters";
   }
-
-  if (!name || !area || typeof price !== "number") {
-    return res.status(400).json({ message: "invalid entries" });
+  if (typeof area !== "string" || area.trim().length < 2 || area.trim().length > 100) {
+    return "Area must be between 2 and 100 characters";
   }
+  if (price === "" || price === null || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+    return "Monthly price must be a positive number";
+  }
+  return null;
+}
 
-  hostel.name = name;
-  hostel.area = area;
-  hostel.price = price;
+export async function getHostels(req, res) {
+  res.json(await Hostel.findAll(req.query.area?.trim()));
+}
 
+export async function getHostelById(req, res) {
+  const hostel = await Hostel.findById(parseId(req.params.id));
+  if (!hostel) throw new AppError("Hostel not found", 404);
   res.json(hostel);
 }
 
-export function deleteHostel(req,res) {
-  const id = Number(req.params.id);
-  const index = hostels.findIndex((h) => h.id === id);
+export async function createHostel(req, res) {
+  const error = validateHostel(req.body);
+  if (error) throw new AppError(error, 400);
+  const { name, area, price } = req.body;
+  res.status(201).json(await Hostel.create(name.trim(), area.trim(), Number(price)));
+}
 
-  if (index === -1) {
-    return res.status(404).json({ message: "Hostel not found" });
-  }
-  const removed = hostels.splice(index, 1)[0];
-  res.json({ message: "Hostel deleted", hostel: removed });
+export async function updateHostel(req, res) {
+  const id = parseId(req.params.id);
+  const error = validateHostel(req.body);
+  if (error) throw new AppError(error, 400);
+  const { name, area, price } = req.body;
+  const hostel = await Hostel.update(id, name.trim(), area.trim(), Number(price));
+  if (!hostel) throw new AppError("Hostel not found", 404);
+  res.json(hostel);
+}
+
+export async function deleteHostel(req, res) {
+  const hostel = await Hostel.remove(parseId(req.params.id));
+  if (!hostel) throw new AppError("Hostel not found", 404);
+  res.json({ message: "Hostel deleted", hostel });
 }

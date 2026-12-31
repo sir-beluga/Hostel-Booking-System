@@ -41,8 +41,8 @@ app.get("/api/about", (req, res) => {
   });
 });
 
-app.use("/api/hostels", protect, hostelRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/hostels", protect, hostelRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
